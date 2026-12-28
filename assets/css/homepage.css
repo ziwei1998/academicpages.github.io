@@ -338,12 +338,6 @@ sup {
 .venue .resource {
   margin-left: .18rem;
 }
-#service li {
-  padding-left: .22rem;
-}
-#service li+li {
-  margin-top: .65rem;
-}
 footer {
   margin-top: 2.4rem;
   display: flex;
