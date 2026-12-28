@@ -11,18 +11,6 @@
   const settings = document.getElementById('analytics-settings');
 
   // Regional defaults are estimates. Never persist a guess as a visitor's choice.
-  const askZones = new Set([
-    'Asia/Shanghai', 'Asia/Urumqi', 'Europe/London', 'Europe/Zurich',
-    'Europe/Amsterdam', 'Europe/Athens', 'Europe/Berlin', 'Europe/Bratislava',
-    'Europe/Brussels', 'Europe/Bucharest', 'Europe/Budapest', 'Europe/Busingen',
-    'Europe/Copenhagen', 'Europe/Dublin', 'Europe/Helsinki', 'Europe/Lisbon',
-    'Europe/Ljubljana', 'Europe/Luxembourg', 'Europe/Madrid', 'Europe/Malta',
-    'Europe/Oslo', 'Europe/Paris', 'Europe/Prague', 'Europe/Riga', 'Europe/Rome',
-    'Europe/Sofia', 'Europe/Stockholm', 'Europe/Tallinn', 'Europe/Vaduz',
-    'Europe/Vienna', 'Europe/Vilnius', 'Europe/Warsaw', 'Europe/Zagreb',
-    'Atlantic/Azores', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Reykjavik',
-    'Africa/Ceuta', 'Asia/Famagusta', 'Asia/Nicosia'
-  ]);
   const autoZones = {
     US: new Set([
       'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
@@ -39,38 +27,43 @@
     AU: new Set(['ADL', 'BNE', 'MEL', 'PER', 'SYD'])
   };
 
+  let decided = false;
   let pending;
-  async function regionalDefault() {
-    try {
-      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (askZones.has(zone)) {
-        notice.hidden = privacy.open;
-        return;
-      }
-      const region = new Intl.Locale(navigator.language).region;
-      if (!autoZones[region]?.has(zone)) return;
 
-      // A browser locale and time zone alone are insufficient. Require a
-      // corroborating delivery node from this site, without contacting a geo API.
-      pending = new AbortController();
-      const timer = setTimeout(() => pending.abort(), 4000);
-      let response;
-      try {
-        response = await fetch('/favicon.svg', {
-          method: 'HEAD', mode: 'same-origin', credentials: 'omit', redirect: 'error',
-          cache: 'no-store', referrerPolicy: 'no-referrer', signal: pending.signal
-        });
-      } finally {
-        clearTimeout(timer);
-      }
-      if (!response.ok || pending.signal.aborted || readChoice() !== null || privacy.open) return;
+  async function canStartByDefault() {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const region = new Intl.Locale(navigator.language).region;
+    if (!autoZones[region]?.has(zone)) return false;
+
+    // Check this site's own serving node. Do not send a visitor to a geolocation service.
+    pending = new AbortController();
+    const timer = setTimeout(() => pending.abort(), 3000);
+    try {
+      const response = await fetch('/favicon.svg', {
+        method: 'HEAD', mode: 'same-origin', credentials: 'omit', redirect: 'error',
+        cache: 'no-store', referrerPolicy: 'no-referrer', signal: pending.signal
+      });
+      if (!response.ok || pending.signal.aborted) return false;
       const node = response.headers.get('X-Served-By') || '';
       const match = /^cache-[a-z0-9-]+-([A-Z]{3})$/.exec(node.trim());
-      if (!match || !edges[region].has(match[1])) return;
+      return Boolean(match && edges[region].has(match[1]));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function regionalDefault() {
+    // Fail closed: a timeout, error, mismatch or unknown region always requires opt-in.
+    const automatic = await canStartByDefault().catch(() => false);
+    if (decided) return;
+    const choice = readChoice();
+    if (choice === 'allow' || choice === 'decline') {
+      applyChoice(choice);
+    } else if (automatic && choice === null && !privacy.open) {
       start();
       status.textContent = 'Analytics is on by default. You can turn it off here.';
-    } catch {
-      // Missing, inconsistent or unavailable signals leave analytics quietly off.
+    } else {
+      notice.hidden = privacy.open;
     }
   }
 
@@ -117,6 +110,7 @@
   }
 
   function applyChoice(choice) {
+    decided = true;
     pending?.abort();
     notice.hidden = true;
     if (choice === 'allow') {
@@ -174,5 +168,7 @@
     applyChoice(saved);
   } else if (saved === null) {
     regionalDefault();
+  } else {
+    notice.hidden = false;
   }
 })();
