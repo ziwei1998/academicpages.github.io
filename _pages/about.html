@@ -13,8 +13,8 @@ title: "Wei Zi (资威) | Quantum Computing"
     <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
-    <link rel="stylesheet" href="/assets/css/homepage.css">
-    <script defer src="/assets/js/analytics.js" data-measurement-id="G-7Z97J6NVKY"></script>
+    <link rel="stylesheet" href="/assets/css/homepage.css?v=2">
+    <script defer src="/assets/js/analytics.js?v=2" data-measurement-id="G-7Z97J6NVKY"></script>
   </head>
   <body id="top">
     <a class="jump" href="#about">Skip to content</a>
@@ -200,27 +200,34 @@ title: "Wei Zi (资威) | Quantum Computing"
         </section>
         <footer>
           <span>© Wei Zi</span>
-          <button type="button" id="privacy" aria-controls="analytics-notice" hidden>Privacy</button>
+          <details id="privacy">
+            <summary>Privacy</summary>
+            <div id="analytics-info">
+              <p>Wei Zi uses Google Analytics to measure visits and clicks on papers. When enabled, Google receives page views, referring sites, device information and link clicks, including paper titles. Analytics uses cookies to distinguish visits. Advertising features are disabled.</p>
+              <p>Unless you have already chosen, your browser may contact <a href="https://www.geojs.io/privacy/" target="_blank" rel="noopener noreferrer">GeoJS</a> to estimate your country from your IP address. This site does not save the country code. Analytics may start automatically depending on the region.</p>
+              <p>Change your choice here at any time. It is saved in this browser. Turning analytics off clears this site's Google Analytics cookies.
+                <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses data</a> · <a href="mailto:ziwei.quantum@outlook.com">Contact</a>
+              </p>
+              <p id="analytics-status" role="status">Analytics is off.</p>
+              <div id="analytics-settings" class="analytics-actions" hidden>
+                <button type="button" data-analytics="decline">Turn off</button>
+                <button type="button" data-analytics="allow">Allow</button>
+              </div>
+            </div>
+          </details>
           <a href="#top">Back to top</a>
         </footer>
       </main>
     </div>
     <div id="analytics-notice" role="region" aria-label="Analytics preferences" hidden>
-      <div class="shell">
-        <div class="analytics-row">
-          <p>Allow Google Analytics cookies to measure visits and clicks on papers?
-            <button type="button" id="analytics-details" aria-expanded="false" aria-controls="analytics-info">Details</button>
-          </p>
-          <div class="analytics-actions">
-            <button type="button" id="analytics-decline">Decline</button>
-            <button type="button" id="analytics-allow">Allow</button>
-          </div>
-        </div>
-        <p id="analytics-info" hidden>
-          If you agree, Google Analytics uses cookies and receives page views, referring sites, device information and link clicks, including paper titles.
-          This browser saves your choice. You can change it anytime under Privacy in the footer.
-          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses data</a>
+      <div class="shell analytics-row">
+        <p>Allow Google Analytics cookies to measure visits and clicks on papers?
+          <button type="button" id="analytics-details" aria-controls="privacy">Privacy</button>
         </p>
+        <div class="analytics-actions">
+          <button type="button" data-analytics="decline">Decline</button>
+          <button type="button" data-analytics="allow">Allow</button>
+        </div>
       </div>
     </div>
     <script src="/assets/js/homepage.js"></script>
