@@ -10,6 +10,70 @@
   const status = document.getElementById('analytics-status');
   const settings = document.getElementById('analytics-settings');
 
+  // Regional defaults are estimates. Never persist a guess as a visitor's choice.
+  const askZones = new Set([
+    'Asia/Shanghai', 'Asia/Urumqi', 'Europe/London', 'Europe/Zurich',
+    'Europe/Amsterdam', 'Europe/Athens', 'Europe/Berlin', 'Europe/Bratislava',
+    'Europe/Brussels', 'Europe/Bucharest', 'Europe/Budapest', 'Europe/Busingen',
+    'Europe/Copenhagen', 'Europe/Dublin', 'Europe/Helsinki', 'Europe/Lisbon',
+    'Europe/Ljubljana', 'Europe/Luxembourg', 'Europe/Madrid', 'Europe/Malta',
+    'Europe/Oslo', 'Europe/Paris', 'Europe/Prague', 'Europe/Riga', 'Europe/Rome',
+    'Europe/Sofia', 'Europe/Stockholm', 'Europe/Tallinn', 'Europe/Vaduz',
+    'Europe/Vienna', 'Europe/Vilnius', 'Europe/Warsaw', 'Europe/Zagreb',
+    'Atlantic/Azores', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Reykjavik',
+    'Africa/Ceuta', 'Asia/Famagusta', 'Asia/Nicosia'
+  ]);
+  const autoZones = {
+    US: new Set([
+      'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
+      'America/Phoenix', 'America/Detroit', 'America/Boise', 'America/Anchorage',
+      'America/Indianapolis', 'America/Louisville', 'Pacific/Honolulu'
+    ]),
+    AU: new Set([
+      'Australia/Adelaide', 'Australia/Brisbane', 'Australia/Darwin', 'Australia/Hobart',
+      'Australia/Melbourne', 'Australia/Perth', 'Australia/Sydney'
+    ])
+  };
+  const edges = {
+    US: new Set('ATL BOS BWI CLT DAL DEN DFW DTW EWR HNL IAD IAH LAS LAX LGA MIA MSP ORD PDX PHL PHX SEA SFO SJC STL'.split(' ')),
+    AU: new Set(['ADL', 'BNE', 'MEL', 'PER', 'SYD'])
+  };
+
+  let pending;
+  async function regionalDefault() {
+    try {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (askZones.has(zone)) {
+        notice.hidden = privacy.open;
+        return;
+      }
+      const region = new Intl.Locale(navigator.language).region;
+      if (!autoZones[region]?.has(zone)) return;
+
+      // A browser locale and time zone alone are insufficient. Require a
+      // corroborating delivery node from this site, without contacting a geo API.
+      pending = new AbortController();
+      const timer = setTimeout(() => pending.abort(), 4000);
+      let response;
+      try {
+        response = await fetch('/favicon.svg', {
+          method: 'HEAD', mode: 'same-origin', credentials: 'omit', redirect: 'error',
+          cache: 'no-store', referrerPolicy: 'no-referrer', signal: pending.signal
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!response.ok || pending.signal.aborted || readChoice() !== null || privacy.open) return;
+      const node = response.headers.get('X-Served-By') || '';
+      const match = /^cache-[a-z0-9-]+-([A-Z]{3})$/.exec(node.trim());
+      if (!match || !edges[region].has(match[1])) return;
+      start();
+      status.textContent = 'Analytics is on by default. You can turn it off here.';
+    } catch {
+      // Missing, inconsistent or unavailable signals leave analytics quietly off.
+    }
+  }
+
   let active = false;
 
   function start() {
@@ -53,6 +117,7 @@
   }
 
   function applyChoice(choice) {
+    pending?.abort();
     notice.hidden = true;
     if (choice === 'allow') {
       start();
@@ -107,5 +172,7 @@
   const saved = readChoice();
   if (saved === 'allow' || saved === 'decline') {
     applyChoice(saved);
+  } else if (saved === null) {
+    regionalDefault();
   }
 })();
