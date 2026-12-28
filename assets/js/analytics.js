@@ -10,36 +10,7 @@
   const status = document.getElementById('analytics-status');
   const settings = document.getElementById('analytics-settings');
 
-  // Site policy, not a legal lookup. Leave unlisted countries silent and off.
-  const automatic = new Set(['US', 'AU']);
-  const askFirst = new Set([
-    'CN', 'GB', 'CH',
-    // European Economic Area
-    'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR',
-    'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'LV', 'LI', 'LT', 'LU',
-    'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'
-  ]);
-
-  const controller = new AbortController();
   let active = false;
-
-  async function countryCode() {
-    const timer = setTimeout(() => controller.abort(), 4000);
-    try {
-      // Only request the country code. Never store it or pass it to GA.
-      const response = await fetch('https://get.geojs.io/v1/ip/country', {
-        signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
-        cache: 'no-store', redirect: 'error'
-      });
-      if (!response.ok) return null;
-      const code = (await response.text()).trim();
-      return /^[A-Z]{2}$/.test(code) ? code : null;
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
 
   function start() {
     if (window[disabled]) delete window[disabled];
@@ -82,8 +53,6 @@
   }
 
   function applyChoice(choice) {
-    // An explicit decision always wins over a pending or late country response.
-    controller.abort();
     notice.hidden = true;
     if (choice === 'allow') {
       start();
@@ -138,15 +107,5 @@
   const saved = readChoice();
   if (saved === 'allow' || saved === 'decline') {
     applyChoice(saved);
-  } else if (saved === null) {
-    countryCode().then(code => {
-      if (controller.signal.aborted) return;
-      if (automatic.has(code)) {
-        start();
-        status.textContent = 'Analytics is on by default. You can turn it off here.';
-      } else if (askFirst.has(code) && !privacy.open) {
-        notice.hidden = false;
-      }
-    });
   }
 })();
