@@ -1,0 +1,65 @@
+{% assign home = '/' | absolute_url %}
+{% assign portrait = site.author.avatar | prepend: '/images/' | absolute_url %}
+{% assign github = site.author.github | prepend: 'https://github.com/' %}
+<title>{{ site.title | escape }}</title>
+<meta name="description" content="{{ site.description | escape }}">
+<meta name="author" content="Wei Zi (资威)">
+<link rel="canonical" href="{{ home | escape }}">
+{% if site.google_site_verification %}<meta name="google-site-verification" content="{{ site.google_site_verification | escape }}">{% endif %}
+<meta property="og:type" content="profile">
+<meta property="og:title" content="{{ site.title | escape }}">
+<meta property="og:description" content="{{ site.description | escape }}">
+<meta property="og:url" content="{{ home | escape }}">
+<meta property="og:image" content="{{ portrait | escape }}">
+<meta property="og:image:alt" content="Wei Zi (资威)">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "{{ home }}#website",
+      "url": {{ home | jsonify }},
+      "name": "Wei Zi (资威)",
+      "alternateName": ["Wei Zi", "资威"],
+      "publisher": { "@id": "{{ home }}#person" }
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": "{{ home }}#profile",
+      "url": {{ home | jsonify }},
+      "name": {{ site.title | jsonify }},
+      "description": {{ site.description | jsonify }},
+      "inLanguage": "en",
+      "isPartOf": { "@id": "{{ home }}#website" },
+      "mainEntity": { "@id": "{{ home }}#person" }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{ home }}#person",
+      "name": "Wei Zi",
+      "alternateName": "资威",
+      "givenName": "Wei",
+      "familyName": "Zi",
+      "url": {{ home | jsonify }},
+      "image": {{ portrait | jsonify }},
+      "jobTitle": "Assistant Research Fellow",
+      "worksFor": {
+        "@type": "Organization",
+        "name": {{ site.author.employer | jsonify }},
+        "alternateName": "粤港澳大湾区量子科学中心",
+        "url": "https://www.qscgba.org.cn/"
+      },
+      "knowsAbout": [
+        "Quantum computing", "Quantum algorithms", "Quantum circuit complexity",
+        "Quantum circuit synthesis", "Fault-tolerant quantum computing"
+      ],
+      "sameAs": [
+        {{ site.author.googlescholar | jsonify }},
+        {{ github | jsonify }}
+      ]
+    }
+  ]
+}
+</script>
